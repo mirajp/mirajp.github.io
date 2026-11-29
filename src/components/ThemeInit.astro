@@ -7,6 +7,16 @@
 <script is:inline>
   (function () {
     var root = document.documentElement;
+    var paramMode = null;
+    try {
+      var qMode = new URLSearchParams(window.location.search).get("mode");
+      if (qMode === "dark" || qMode === "light") {
+        paramMode = qMode;
+      }
+    } catch (e) {
+      // Ignore malformed URLs
+    }
+
     try {
       var validThemes = {
         "crisp-forest": true,
@@ -20,7 +30,9 @@
       var savedMode = localStorage.getItem("miraj_mode");
       var legacyMode = localStorage.getItem("theme");
       var mode;
-      if (savedMode === "dark" || savedMode === "light") {
+      if (paramMode) {
+        mode = paramMode;
+      } else if (savedMode === "dark" || savedMode === "light") {
         mode = savedMode;
       } else if (
         savedMode !== "system" &&
@@ -50,9 +62,10 @@
         }
       }
     } catch (e) {
+      var fallbackMode = paramMode || "light";
       root.setAttribute("data-theme", "crisp-forest");
-      root.setAttribute("data-mode", "light");
-      root.style.colorScheme = "light";
+      root.setAttribute("data-mode", fallbackMode);
+      root.style.colorScheme = fallbackMode;
     }
   })();
 </script>
