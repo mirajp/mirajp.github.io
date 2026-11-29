@@ -52,37 +52,37 @@ colors:
     on-accent-soft: "#FAD0C4"
 typography:
   display:
-    fontFamily: "Bricolage Grotesque"
+    fontFamily: "Satoshi"
     fontSize: 56px
     fontWeight: 700
     lineHeight: 60px
     letterSpacing: -0.025em
   display-mobile:
-    fontFamily: "Bricolage Grotesque"
+    fontFamily: "Satoshi"
     fontSize: 32px
     fontWeight: 700
     lineHeight: 36px
     letterSpacing: -0.02em
   headline-lg:
-    fontFamily: "Bricolage Grotesque"
+    fontFamily: "Satoshi"
     fontSize: 40px
     fontWeight: 700
     lineHeight: 46px
     letterSpacing: -0.02em
   headline-lg-mobile:
-    fontFamily: "Bricolage Grotesque"
+    fontFamily: "Satoshi"
     fontSize: 28px
     fontWeight: 700
     lineHeight: 34px
     letterSpacing: -0.015em
   headline-md:
-    fontFamily: "Bricolage Grotesque"
+    fontFamily: "Satoshi"
     fontSize: 28px
     fontWeight: 600
     lineHeight: 34px
     letterSpacing: -0.015em
   headline-sm:
-    fontFamily: "Bricolage Grotesque"
+    fontFamily: "Satoshi"
     fontSize: 24px
     fontWeight: 600
     lineHeight: 30px
@@ -254,7 +254,7 @@ themes:
     subtitle: "Field Monograph (Default)"
     dials: { energy: 2, rhythm: 2, motion: 1 }
     fonts:
-      display: "Bricolage Grotesque"
+      display: "Satoshi"
       sans: "Plus Jakarta Sans"
       mono: "JetBrains Mono"
     radii: { sm: 6px, md: 10px, lg: 14px, pill: 9999px }
@@ -352,9 +352,9 @@ themes:
     subtitle: "Editorial Broadsheet"
     dials: { energy: 2, rhythm: 2, motion: 1 }
     fonts:
-      display: "Newsreader"
-      sans: "Plus Jakarta Sans"
-      mono: "JetBrains Mono"
+      display: "Literata"
+      sans: "Libre Franklin"
+      mono: "Courier Prime"
     radii: { sm: 2px, md: 6px, lg: 6px, pill: 9999px }
     motif: { heroAccent: "italic-stress", photoTilt: "0deg", sectionRule: "3px double var(--foreground)" }
     colors:
@@ -404,8 +404,8 @@ Crisp Forest is the default design system for `miraj.dev`, a software engineerin
 
 - **Design Read:** Personal engineering publication and interactive tool workbench for technical peers and hiring leaders, in a warm botanical monograph voice.
 - **Calibration Dials:** `ENERGY 2` (Focused) / `RHYTHM 2` (Generous) / `MOTION 1` (Functional).
-- **Default Theme:** `crisp-forest` (warm alabaster paper, pine teal, vermilion accents, Bricolage Grotesque + Plus Jakarta Sans + JetBrains Mono).
-- **Alternate User-Selectable Themes:** `swiss-drafting` (architectural vellum, cobalt, Space Grotesk + Public Sans + Azeret Mono) and `press-darkroom` (cotton newsprint, claret ink, Newsreader + Plus Jakarta Sans).
+- **Default Theme:** `crisp-forest` (warm alabaster paper, pine teal, vermilion accents, Satoshi + Plus Jakarta Sans + JetBrains Mono).
+- **Alternate User-Selectable Themes:** `swiss-drafting` (architectural vellum, cobalt, Space Grotesk + Public Sans + Azeret Mono) and `press-darkroom` (cotton newsprint, claret ink, Literata + Libre Franklin + Courier Prime).
 
 ## Colors
 
@@ -436,9 +436,9 @@ Never bind hardcoded `{colors.white}` onto `button-primary`, `button-accent`, or
 
 Each theme defines a 3-font triad mapped to `--font-display`, `--font-sans`, and `--font-mono`:
 
-1. **Crisp Forest (Default):** `Bricolage Grotesque` (display), `Plus Jakarta Sans` (body and UI), and `JetBrains Mono` (code and tabular metrics).
+1. **Crisp Forest (Default):** `Satoshi` (display, variable `300–900` via Fontshare under the ITF Free Font License), `Plus Jakarta Sans` (body and UI), and `JetBrains Mono` (code and tabular metrics).
 2. **Swiss Drafting:** `Space Grotesk` (display), `Public Sans` (body and UI), and `Azeret Mono` (coordinates and code).
-3. **Press & Darkroom:** `Newsreader` (optical-size `6..72` editorial display), `Plus Jakarta Sans` (body and UI), and `JetBrains Mono` (code).
+3. **Press & Darkroom:** `Literata` (optical-size `7..72` editorial display), `Libre Franklin` (American broadsheet body and UI), and `Courier Prime` (pressroom mono and metadata).
 
 Rules:
 
@@ -471,6 +471,7 @@ Corner geometry adapts per theme through CSS custom properties (`--radius-sm`, `
 
 - **Navigation & Theme Switcher:** Expose primary routes, `#cmdk-trigger` (`⌘K`), and the `[Theme ▾ | ☀/☾]` switcher in `<header>`.
 - **Buttons:** Bind primary CTAs to `bg-primary text-on-primary` (`height: 44px` in editorial views, `32px` in `/tools/*` toolbars).
+- **Tags:** Render all tags (`tag` / `.tag-chip` and `tag-accent` / `.tag-accent`) completely upright (`transform: none`, `font-style: normal`) with zero rotation or slant, using semantic surface/border/foreground tokens (and `accent-soft` / `on-accent-soft` for `tag-accent`).
 - **Project Rows:** Lead with project title, verified outcome metric, architecture summary, and a destination link. Use neutral `tag` chips for technology stacks and at most one `tag-accent` badge per project for the headline metric.
 - **Photos:** Bind frame rotation to `var(--photo-tilt)` (`-1.5deg` in Crisp Forest, `0deg` contact sheets in Swiss Drafting, `0deg` archival mounts in Press & Darkroom).
 
@@ -486,6 +487,7 @@ Corner geometry adapts per theme through CSS custom properties (`--radius-sm`, `
 ### Don't
 
 - Don't hardcode `text-white`, `bg-teal-50`, `bg-gray-900`, or `text-red-600` in Astro templates or React islands.
+- Don't rotate, slant, or skew tags (`.tag-chip` / `.tag-accent`); keep all tags upright (`transform: none`).
 - Don't style every technology tag on `/projects/` with `tag-accent`.
 - Don't render multiple `<h1>` elements on `/tools/scratchpad/`.
 - Don't display literal `$X00M+` or `$XM+` redaction strings in production cards.
@@ -500,7 +502,7 @@ Target WCAG 2.2 AA across all 6 theme-and-mode combinations (`>= 4.5:1` normal t
 
 ## Performance
 
-Preload only Crisp Forest `.woff2` fonts in `<head>`. Inject `<link rel="stylesheet">` tags for `swiss-drafting` or `press-darkroom` fonts on demand when the user opens the theme menu or selects an alternate theme.
+Preload only self-hosted Crisp Forest `.woff2` fonts (`Plus Jakarta Sans`, `JetBrains Mono`) in `<head>`, and load `Satoshi` Variable (`300–900`, ITF Free Font License) via Fontshare's official CDN stylesheet (`https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap`) with `preconnect` hints (avoiding redistribution of closed-source font binaries in the public repository; omitted on strict-CSP routes like `/tools/svg-editor/` where headings fall back to self-hosted `Plus Jakarta Sans`). Inject `<link rel="stylesheet">` tags for `swiss-drafting` or `press-darkroom` fonts on demand when the user opens the theme menu or selects an alternate theme.
 
 ## SEO & Content
 

@@ -23,7 +23,7 @@ const svg = `
   <rect x="80" y="72" width="56" height="56" rx="14" fill="#3FBF9F"/>
   <text x="108" y="111" text-anchor="middle" font-family="JetBrains Mono" font-size="26" font-weight="700" fill="#0A1614">M</text>
 
-  <text x="78" y="290" font-family="Bricolage Grotesque" font-size="76" font-weight="700" fill="#F3F1EA" letter-spacing="-1">Miraj Patel</text>
+  <text x="78" y="290" font-family="Satoshi" font-size="76" font-weight="700" fill="#F3F1EA" letter-spacing="-1">Miraj Patel</text>
   <text x="80" y="350" font-family="Inter" font-size="34" font-weight="500" fill="#9AA6A2">Senior Software Engineer &amp; Technical Lead</text>
 
   <text x="80" y="430" font-family="Inter" font-size="24" font-weight="400" fill="#6B7A75">Frontend infrastructure  &#183; Microservices and APIs  &#183; Design systems</text>

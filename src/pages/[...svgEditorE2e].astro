@@ -13,7 +13,7 @@ export function getStaticPaths() {
 const { name } = Astro.props;
 ---
 
-<BaseLayout title={`SVG editor ${name} E2E`} description="Test-only SVG editor host." noIndex>
+<BaseLayout title={`SVG editor ${name} E2E`} description="Test-only SVG editor host." noIndex localFontsOnly>
   <div class="mx-auto max-w-6xl px-4 py-12">
     <h1>SVG editor E2E host</h1>
     {name === "lifecycle" && (

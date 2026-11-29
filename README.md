@@ -33,22 +33,23 @@ server or database, so the site deploys directly to GitHub Pages.
   themes across light and dark modes, verified against WCAG 2.2 AA
   across all six theme-and-mode combinations:
   1. **Crisp Forest (`crisp-forest`, default):** Warm alabaster paper
-     and pine teal with vermilion accents, set in `Bricolage Grotesque`,
+     and pine teal with vermilion accents, set in `Satoshi`,
      `Plus Jakarta Sans`, and `JetBrains Mono`.
   2. **Swiss Drafting (`swiss-drafting`):** Architectural vellum and
      cobalt with `2px–4px` corners and `[word]` bracket emphasis, set in
      `Space Grotesk`, `Public Sans`, and `Azeret Mono`.
   3. **Press & Darkroom (`press-darkroom`):** Cotton newsprint and
      claret ink with `3px` double masthead rules and italic display
-     stress, set in `Newsreader`, `Plus Jakarta Sans`, and
-     `JetBrains Mono`.
+     stress, set in `Literata`, `Libre Franklin`, and `Courier Prime`.
   - Filled controls pair `primary` with `on-primary` and `accent` with
     `on-accent`. Interactive inputs and compact `32px` studio toolbars
     use `border-control` (`>= 3.0:1`).
-  - Only Crisp Forest `.woff2` fonts preload in `<head>`. Static
-    endpoints `/themes/swiss-drafting.css` and
-    `/themes/press-darkroom.css` load on demand when a user opens the
-    theme menu or picks an alternate theme.
+  - Only self-hosted Crisp Forest `.woff2` fonts (`Plus Jakarta Sans`,
+    `JetBrains Mono`) preload in `<head>`, while `Satoshi` Variable
+    loads via Fontshare's official CDN. Static endpoints
+    `/themes/swiss-drafting.css` and `/themes/press-darkroom.css` load
+    on demand when a user opens the theme menu or picks an alternate
+    theme.
 - **Orthogonal theme & mode state** on
   `<html data-theme="crisp-forest" data-mode="light">`:
   - `data-theme` persists in `localStorage["miraj_theme"]`.

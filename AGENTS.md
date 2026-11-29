@@ -73,8 +73,12 @@ radii, or shared UI components. Keep `public/DESIGN.md` and
 
 ### Typography and Lazy Font Loading
 
-- Preload only Crisp Forest `.woff2` fonts (`Bricolage Grotesque`,
-  `Plus Jakarta Sans`, `JetBrains Mono`) in `<head>`.
+- Preload only self-hosted Crisp Forest `.woff2` fonts (`Plus Jakarta
+  Sans`, `JetBrains Mono`) in `<head>`, and load `Satoshi` Variable
+  (`300–900`, ITF Free Font License) via Fontshare's official CDN
+  stylesheet (`https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap`;
+  omitted on strict-CSP routes like `/tools/svg-editor/`). Do not commit
+  closed-source font binaries into the public repository.
 - Keep alternate theme `@font-face` rules in
   `src/styles/theme-swiss-drafting.css` and
   `src/styles/theme-press-darkroom.css`, served via
@@ -97,6 +101,8 @@ radii, or shared UI components. Keep `public/DESIGN.md` and
   `/tools/*` routes.
 - Bind section rules to `var(--section-rule)`, photo tilt to
   `var(--photo-tilt)`, and hero word emphasis to `.squiggle`.
+- Keep all tags (`.tag-chip`, `.tag-accent`, `Tag.astro`) upright
+  (`transform: none`, `font-style: normal`) with zero rotation or slant.
 - On `/projects/`, style technology stack chips with neutral `tag` and
   use at most one `tag-accent` badge per project for its headline
   metric. Never commit placeholder strings such as `$X00M+` or `$XM+`.

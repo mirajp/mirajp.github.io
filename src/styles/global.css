@@ -4,8 +4,10 @@
    per DESIGN.md v2.0). Re-point Tailwind's `dark:` variant at `[data-mode="dark"]`. */
 @custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
 
-/* Default theme ("Crisp Forest") font triad ONLY.
-   Alternate theme fonts (`swiss-drafting`, `press-darkroom`) are split into
+/* Default theme ("Crisp Forest") self-hosted fonts (`Plus Jakarta Sans`, `JetBrains Mono`).
+   Display font `Satoshi` (variable 300–900, ITF Free Font License) is loaded via Fontshare's
+   official CDN stylesheet in `BaseLayout.astro` so closed-source binaries are not redistributed
+   in the public repo. Alternate theme fonts (`swiss-drafting`, `press-darkroom`) are split into
    `theme-swiss-drafting.css` and `theme-press-darkroom.css` and injected on demand. */
 @import "@fontsource/plus-jakarta-sans/400.css";
 @import "@fontsource/plus-jakarta-sans/500.css";
@@ -13,8 +15,6 @@
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
 @import "@fontsource/jetbrains-mono/700.css";
-@import "@fontsource/bricolage-grotesque/600.css";
-@import "@fontsource/bricolage-grotesque/700.css";
 
 /* ---------------------------------------------------------------------------
  * DESIGN.md v2.0 Tokens
@@ -68,8 +68,7 @@
 
   /* Crisp Forest font triad */
   --theme-font-display:
-    "Bricolage Grotesque", "Plus Jakarta Sans", ui-sans-serif, system-ui,
-    sans-serif;
+    "Satoshi", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --theme-font-sans:
     "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --theme-font-mono:
@@ -197,12 +196,12 @@
  * ------------------------------------------------------------------------ */
 [data-theme="press-darkroom"] {
   --theme-font-display:
-    "Newsreader", Georgia, Cambria, "Times New Roman", Times, serif;
+    "Literata Variable", "Literata", Georgia, Cambria, "Times New Roman", Times,
+    serif;
   --theme-font-sans:
-    "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    "Libre Franklin", ui-sans-serif, system-ui, sans-serif;
   --theme-font-mono:
-    "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas,
-    monospace;
+    "Courier Prime", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --theme-radius-sm: 2px;
   --theme-radius-md: 6px;
@@ -499,7 +498,7 @@
   /* Theme-adaptive hero emphasis (`motif.heroAccent`):
      1. Crisp Forest (`squiggle`): hand-drawn wobbly underline masked with `var(--accent)`.
      2. Swiss Drafting (`index-bracket`): architectural `[word]` drafting callout.
-     3. Press & Darkroom (`italic-stress`): optical-size Newsreader italic stress. */
+     3. Press & Darkroom (`italic-stress`): optical-size Literata italic stress. */
   .squiggle {
     position: relative;
     display: inline-block;
@@ -579,7 +578,8 @@
     transform: rotate(0deg);
   }
 
-  /* Semantic DESIGN.md v2.0 component recipes (`tag`, `tag-accent`, `callout-*`) */
+  /* Semantic DESIGN.md v2.0 component recipes (`tag`, `tag-accent`, `callout-*`).
+     Tags always render upright (`transform: none`) — never slanted or rotated. */
   .tag-chip {
     display: inline-flex;
     align-items: center;
@@ -587,12 +587,14 @@
     color: var(--foreground);
     border: 1px solid var(--border-subtle);
     border-radius: var(--theme-radius-pill);
-    padding: var(--space-int-xs) var(--space-int-sm);
+    padding: var(--space-int-xs) var(--space-int-md);
     font-family: var(--theme-font-sans);
     font-size: 12px;
     font-weight: 600;
+    font-style: normal;
     line-height: 16px;
     letter-spacing: 0.02em;
+    transform: none;
   }
 
   .tag-accent {
@@ -601,12 +603,14 @@
     background-color: var(--accent-soft);
     color: var(--on-accent-soft);
     border-radius: var(--theme-radius-pill);
-    padding: var(--space-int-xs) var(--space-int-sm);
+    padding: var(--space-int-xs) var(--space-int-md);
     font-family: var(--theme-font-sans);
     font-size: 12px;
     font-weight: 600;
+    font-style: normal;
     line-height: 16px;
     letter-spacing: 0.02em;
+    transform: none;
   }
 
   .callout-primary {

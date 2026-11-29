@@ -49,7 +49,7 @@ export const COLOR_PALETTES: ColorPalette[] = [
 
 export const FONTS: FontEntry[] = [
   { id: "sans", name: "Inter Sans", family: "Inter, sans-serif" },
-  { id: "display", name: "Bricolage Grotesque", family: "'Bricolage Grotesque', sans-serif" },
+  { id: "display", name: "Satoshi", family: "'Satoshi', sans-serif" },
   { id: "mono", name: "JetBrains Mono", family: "'JetBrains Mono', monospace" },
   { id: "serif", name: "Georgia Serif", family: "Georgia, serif" },
   { id: "hand", name: "Comic / Hand drawn", family: "'Comic Sans MS', 'Chalkboard SE', cursive" },

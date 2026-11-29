@@ -1,9 +1,12 @@
 /* Lazy-loaded font bundle for the "Press & Darkroom" theme (`data-theme="press-darkroom"`).
-   Plus Jakarta Sans and JetBrains Mono are already loaded by the default Crisp Forest bundle,
-   so only Newsreader display weights and italics are fetched on demand. */
-@import "@fontsource/newsreader/400.css";
-@import "@fontsource/newsreader/400-italic.css";
-@import "@fontsource/newsreader/600.css";
-@import "@fontsource/newsreader/600-italic.css";
-@import "@fontsource/newsreader/700.css";
-@import "@fontsource/newsreader/700-italic.css";
+   Unified broadsheet & darkroom editorial triad: Literata (optical-size 7..72 serif display),
+   Libre Franklin (1902 American broadsheet newspaper sans), and Courier Prime (pressroom mono). */
+@import "@fontsource-variable/literata/opsz.css";
+@import "@fontsource-variable/literata/opsz-italic.css";
+@import "@fontsource/libre-franklin/400.css";
+@import "@fontsource/libre-franklin/400-italic.css";
+@import "@fontsource/libre-franklin/500.css";
+@import "@fontsource/libre-franklin/600.css";
+@import "@fontsource/libre-franklin/700.css";
+@import "@fontsource/courier-prime/400.css";
+@import "@fontsource/courier-prime/700.css";
