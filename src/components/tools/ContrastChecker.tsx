@@ -37,6 +37,9 @@ type WcagCriterion = {
 };
 
 const MAX_PANELS = 4;
+const DEFAULT_FG = "#182220";
+const DEFAULT_BG = "#FAF9F5";
+const DEFAULT_LAYOUT: ViewLayout = "side-by-side";
 
 const PRESETS: ColorPreset[] = [
   { label: "Paper", hex: "#FAF9F5" },
@@ -109,6 +112,18 @@ function normalizeHex(input: string): string | null {
   return /^#([0-9a-fA-F]{6})$/.test(h) ? h.toUpperCase() : null;
 }
 
+function createDefaultPanels(): ColorPanel[] {
+  return [
+    {
+      id: "base",
+      label: "Original",
+      fgInput: DEFAULT_FG,
+      bgInput: DEFAULT_BG,
+      isBase: true,
+    },
+  ];
+}
+
 function parseForksQuery(value: string | null): ColorPair[] | null {
   if (value === null) return null;
   const entries = value === "" ? [] : value.split(",");
@@ -116,11 +131,123 @@ function parseForksQuery(value: string | null): ColorPair[] | null {
 
   const pairs: ColorPair[] = [];
   for (const entry of entries) {
-    const match = /^([0-9a-fA-F]{6})-([0-9a-fA-F]{6})$/.exec(entry);
+    const match = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})-#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(
+      entry.trim(),
+    );
     if (!match) return null;
-    pairs.push({ fg: `#${match[1].toUpperCase()}`, bg: `#${match[2].toUpperCase()}` });
+    const fg = normalizeHex(match[1]);
+    const bg = normalizeHex(match[2]);
+    if (!fg || !bg) return null;
+    pairs.push({ fg, bg });
   }
   return pairs;
+}
+
+function parseStateFromSearch(search: string): {
+  panels: ColorPanel[];
+  activePanelId: string;
+  viewLayout: ViewLayout;
+  nextForkCounter: number;
+  hasParams: boolean;
+} {
+  const params = new URLSearchParams(search);
+  const rawFg = params.get("fg");
+  const rawBg = params.get("bg");
+  const rawForks = params.get("forks");
+  const rawActive = params.get("active");
+  const rawView = params.get("view");
+
+  const hasParams =
+    rawFg !== null ||
+    rawBg !== null ||
+    rawForks !== null ||
+    rawActive !== null ||
+    rawView !== null;
+
+  const fg = rawFg ? normalizeHex(rawFg) : null;
+  const bg = rawBg ? normalizeHex(rawBg) : null;
+  const forkPairs = parseForksQuery(rawForks);
+
+  const panels: ColorPanel[] = [
+    {
+      id: "base",
+      label: "Original",
+      fgInput: fg ?? DEFAULT_FG,
+      bgInput: bg ?? DEFAULT_BG,
+      isBase: true,
+    },
+    ...(forkPairs ?? []).map((pair, index) => ({
+      id: `fork-${index + 1}`,
+      label: `Fork ${index + 1}`,
+      fgInput: pair.fg,
+      bgInput: pair.bg,
+      isBase: false,
+    })),
+  ];
+
+  const activeIndex = rawActive !== null ? Number(rawActive) : 0;
+  const activePanelId =
+    Number.isInteger(activeIndex) &&
+    activeIndex > 0 &&
+    activeIndex < panels.length
+      ? panels[activeIndex].id
+      : "base";
+
+  const viewLayout: ViewLayout =
+    rawView === "stacked" ? "stacked" : DEFAULT_LAYOUT;
+
+  return {
+    panels,
+    activePanelId,
+    viewLayout,
+    nextForkCounter: panels.length,
+    hasParams,
+  };
+}
+
+function buildShareUrl(
+  panels: ColorPanel[],
+  activePanelId: string,
+  viewLayout: ViewLayout,
+): URL | null {
+  if (typeof window === "undefined") return null;
+  const base = panels[0];
+  const fg = normalizeHex(base?.fgInput ?? "");
+  const bg = normalizeHex(base?.bgInput ?? "");
+  if (!fg || !bg) return null;
+
+  const forkPairs: string[] = [];
+  for (const panel of panels.slice(1)) {
+    const forkFg = normalizeHex(panel.fgInput);
+    const forkBg = normalizeHex(panel.bgInput);
+    if (!forkFg || !forkBg) return null;
+    forkPairs.push(`${forkFg.slice(1)}-${forkBg.slice(1)}`);
+  }
+
+  const url = new URL(window.location.href);
+  url.searchParams.set("fg", fg.slice(1));
+  url.searchParams.set("bg", bg.slice(1));
+
+  if (forkPairs.length > 0) {
+    url.searchParams.set("forks", forkPairs.join(","));
+  } else {
+    url.searchParams.delete("forks");
+  }
+
+  const activeIndex = panels.findIndex((panel) => panel.id === activePanelId);
+  if (activeIndex > 0) {
+    url.searchParams.set("active", String(activeIndex));
+  } else {
+    url.searchParams.delete("active");
+  }
+
+  if (viewLayout === "stacked") {
+    url.searchParams.set("view", "stacked");
+  } else {
+    url.searchParams.delete("view");
+  }
+
+  return url;
 }
 
 function relLuminance(hex: string): number {
@@ -712,20 +839,15 @@ function ContrastPanel({
 }
 
 export default function ContrastChecker() {
-  const [panels, setPanels] = useState<ColorPanel[]>([
-    {
-      id: "base",
-      label: "Original",
-      fgInput: "#182220",
-      bgInput: "#FAF9F5",
-      isBase: true,
-    },
-  ]);
+  const [panels, setPanels] = useState<ColorPanel[]>(createDefaultPanels);
   const [activePanelId, setActivePanelId] = useState<string>("base");
-  const [viewLayout, setViewLayout] = useState<ViewLayout>("side-by-side");
+  const [viewLayout, setViewLayout] = useState<ViewLayout>(DEFAULT_LAYOUT);
   const [announcement, setAnnouncement] = useState<string>("");
+  const [isUrlHydrated, setIsUrlHydrated] = useState<boolean>(false);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const forkCounterRef = useRef<number>(1);
-  const initializedFromUrlRef = useRef(false);
+  const shouldSyncUrlRef = useRef<boolean>(false);
+  const copyTimerRef = useRef<number | undefined>(undefined);
 
   const basePanel = panels[0];
   const activePanel = panels.find((p) => p.id === activePanelId) ?? basePanel;
@@ -733,75 +855,54 @@ export default function ContrastChecker() {
   const canFork = panels.length < MAX_PANELS;
 
   useEffect(() => {
-    if (!initializedFromUrlRef.current) {
-      initializedFromUrlRef.current = true;
-      const params = new URLSearchParams(window.location.search);
-      const fg = normalizeHex(params.get("fg") ?? "");
-      const bg = normalizeHex(params.get("bg") ?? "");
-      const forkPairs = parseForksQuery(params.get("forks"));
+    if (typeof window === "undefined") return;
 
-      if (fg || bg || forkPairs) {
-        const nextPanels: ColorPanel[] = [
-          {
-            id: "base",
-            label: "Original",
-            fgInput: fg ?? "#182220",
-            bgInput: bg ?? "#FAF9F5",
-            isBase: true,
-          },
-          ...(forkPairs ?? []).map((pair, index) => ({
-            id: `fork-${index + 1}`,
-            label: `Fork ${index + 1}`,
-            fgInput: pair.fg,
-            bgInput: pair.bg,
-            isBase: false,
-          })),
-        ];
-        setPanels(nextPanels);
-        forkCounterRef.current = nextPanels.length;
-
-        const activeIndex = Number(params.get("active"));
-        if (
-          Number.isInteger(activeIndex) &&
-          activeIndex > 0 &&
-          activeIndex < nextPanels.length
-        ) {
-          setActivePanelId(nextPanels[activeIndex].id);
-        }
+    const applyFromLocation = () => {
+      const parsed = parseStateFromSearch(window.location.search);
+      if (parsed.hasParams) {
+        forkCounterRef.current = parsed.nextForkCounter;
+        setPanels(parsed.panels);
+        setActivePanelId(parsed.activePanelId);
+        setViewLayout(parsed.viewLayout);
+        shouldSyncUrlRef.current = true;
+      } else {
+        forkCounterRef.current = 1;
+        setPanels(createDefaultPanels());
+        setActivePanelId("base");
+        setViewLayout(DEFAULT_LAYOUT);
+        shouldSyncUrlRef.current = false;
       }
-      return;
-    }
+    };
 
-    const base = panels[0];
-    const fg = normalizeHex(base.fgInput);
-    const bg = normalizeHex(base.bgInput);
-    if (!fg || !bg) return;
-
-    const forkPairs: string[] = [];
-    for (const panel of panels.slice(1)) {
-      const forkFg = normalizeHex(panel.fgInput);
-      const forkBg = normalizeHex(panel.bgInput);
-      if (!forkFg || !forkBg) return;
-      forkPairs.push(`${forkFg.slice(1)}-${forkBg.slice(1)}`);
+    const initial = parseStateFromSearch(window.location.search);
+    if (initial.hasParams) {
+      forkCounterRef.current = initial.nextForkCounter;
+      setPanels(initial.panels);
+      setActivePanelId(initial.activePanelId);
+      setViewLayout(initial.viewLayout);
+      shouldSyncUrlRef.current = true;
     }
+    setIsUrlHydrated(true);
 
-    const url = new URL(window.location.href);
-    url.searchParams.set("fg", fg);
-    url.searchParams.set("bg", bg);
-    if (forkPairs.length > 0) {
-      url.searchParams.set("forks", forkPairs.join(","));
-    } else {
-      url.searchParams.delete("forks");
-    }
+    window.addEventListener("popstate", applyFromLocation);
+    return () => {
+      window.removeEventListener("popstate", applyFromLocation);
+      if (copyTimerRef.current !== undefined) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
-    const activeIndex = panels.findIndex((panel) => panel.id === activePanelId);
-    if (activeIndex > 0) {
-      url.searchParams.set("active", String(activeIndex));
-    } else {
-      url.searchParams.delete("active");
+  useEffect(() => {
+    if (!isUrlHydrated || !shouldSyncUrlRef.current) return;
+    const nextUrl = buildShareUrl(panels, activePanelId, viewLayout);
+    if (!nextUrl || nextUrl.href === window.location.href) return;
+    try {
+      window.history.replaceState(window.history.state, "", nextUrl);
+    } catch {
+      // Ignore history restrictions in sandboxed environments
     }
-    window.history.replaceState(window.history.state, "", url);
-  }, [activePanelId, panels]);
+  }, [activePanelId, isUrlHydrated, panels, viewLayout]);
 
   const baseFg = normalizeHex(basePanel.fgInput);
   const baseBg = normalizeHex(basePanel.bgInput);
@@ -809,12 +910,28 @@ export default function ContrastChecker() {
     () => (baseFg && baseBg ? contrastRatio(baseFg, baseBg) : null),
     [baseFg, baseBg],
   );
+  const allPanelsValid = useMemo(
+    () =>
+      panels.every(
+        (p) => normalizeHex(p.fgInput) !== null && normalizeHex(p.bgInput) !== null,
+      ),
+    [panels],
+  );
+
+  function selectPanel(id: string) {
+    if (id !== activePanelId && isComparing) {
+      shouldSyncUrlRef.current = true;
+    }
+    setActivePanelId(id);
+  }
 
   function updatePanel(id: string, patch: Partial<Pick<ColorPanel, "fgInput" | "bgInput">>) {
+    shouldSyncUrlRef.current = true;
     setPanels((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   }
 
   function swapPanel(id: string) {
+    shouldSyncUrlRef.current = true;
     setPanels((prev) =>
       prev.map((p) =>
         p.id === id ? { ...p, fgInput: p.bgInput, bgInput: p.fgInput } : p,
@@ -824,6 +941,7 @@ export default function ContrastChecker() {
 
   function forkFromPanel(sourceId: string) {
     if (panels.length >= MAX_PANELS) return;
+    shouldSyncUrlRef.current = true;
     const source = panels.find((p) => p.id === sourceId) ?? basePanel;
     const forkNum = forkCounterRef.current++;
     const newId = `fork-${forkNum}`;
@@ -840,6 +958,7 @@ export default function ContrastChecker() {
   }
 
   function removeFork(id: string) {
+    shouldSyncUrlRef.current = true;
     setPanels((prev) => {
       const next = prev.filter((p) => p.id !== id);
       if (next.length === 1) {
@@ -854,6 +973,7 @@ export default function ContrastChecker() {
   }
 
   function clearAllForks() {
+    shouldSyncUrlRef.current = true;
     setPanels((prev) => [prev[0]]);
     setActivePanelId("base");
     forkCounterRef.current = 1;
@@ -870,6 +990,50 @@ export default function ContrastChecker() {
     if (!target) return;
     updatePanel("base", { fgInput: target.fgInput, bgInput: target.bgInput });
     setAnnouncement(`Copied ${target.label} colors into Original.`);
+  }
+
+  function changeViewLayout(next: ViewLayout) {
+    shouldSyncUrlRef.current = true;
+    setViewLayout(next);
+  }
+
+  async function copyShareLink() {
+    if (typeof window === "undefined") return;
+    const nextUrl = buildShareUrl(panels, activePanelId, viewLayout);
+    if (!nextUrl) {
+      setAnnouncement("Enter valid hex colors in all sections before copying a share link.");
+      return;
+    }
+
+    shouldSyncUrlRef.current = true;
+    try {
+      window.history.replaceState(window.history.state, "", nextUrl);
+    } catch {
+      // Ignore history restrictions in sandboxed environments
+    }
+
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(nextUrl.href);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (copied) {
+      setCopiedLink(true);
+      setAnnouncement("Shareable link copied to clipboard.");
+      if (copyTimerRef.current !== undefined) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedLink(false);
+      }, 2000);
+    } else {
+      setAnnouncement("Shareable URL updated in the address bar.");
+    }
   }
 
   function applyDemoCombination(fg: string, bg: string, label: string) {
@@ -941,44 +1105,85 @@ export default function ContrastChecker() {
             )}
           </div>
 
-          {/* View layout toggle: Side-by-side (horizontal) vs Stacked (vertical) */}
-          <div
-            className="inline-flex items-center rounded-sm border border-border-control bg-surface-sunken p-0.5"
-            role="group"
-            aria-label="Layout view"
-          >
+          {/* Share link & View layout toggle */}
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              aria-pressed={viewLayout === "side-by-side"}
-              onClick={() => setViewLayout("side-by-side")}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 font-sans text-xs font-semibold transition-colors ${
-                viewLayout === "side-by-side"
-                  ? "bg-primary text-on-primary"
-                  : "text-foreground-muted hover:text-foreground"
+              onClick={copyShareLink}
+              disabled={!allPanelsValid}
+              title={
+                allPanelsValid
+                  ? "Copy a shareable link to these color settings"
+                  : "Enter valid hex colors in all sections to share"
+              }
+              className={`inline-flex h-8 items-center gap-1.5 rounded-sm border px-2.5 font-sans text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                copiedLink
+                  ? "border-primary bg-primary-soft text-on-primary-soft"
+                  : "border-border-control bg-surface text-foreground hover:bg-surface-hover"
               }`}
             >
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect x="2" y="3" width="5" height="10" rx="1" stroke="currentColor" strokeWidth="1.4" />
-                <rect x="9" y="3" width="5" height="10" rx="1" stroke="currentColor" strokeWidth="1.4" />
-              </svg>
-              Side by side
+              {copiedLink ? (
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M6.75 9.25L9.25 6.75M5.25 7.25L4 8.5C2.9 9.6 2.9 11.4 4 12.5C5.1 13.6 6.9 13.6 8 12.5L9.25 11.25M10.75 8.75L12 7.5C13.1 6.4 13.1 4.6 12 3.5C10.9 2.4 9.1 2.4 8 3.5L6.75 4.75"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+              {copiedLink ? "Link copied" : "Copy link"}
             </button>
-            <button
-              type="button"
-              aria-pressed={viewLayout === "stacked"}
-              onClick={() => setViewLayout("stacked")}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 font-sans text-xs font-semibold transition-colors ${
-                viewLayout === "stacked"
-                  ? "bg-primary text-on-primary"
-                  : "text-foreground-muted hover:text-foreground"
-              }`}
+
+            <div
+              className="inline-flex items-center rounded-sm border border-border-control bg-surface-sunken p-0.5"
+              role="group"
+              aria-label="Layout view"
             >
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect x="2" y="2.5" width="12" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.4" />
-                <rect x="2" y="9" width="12" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.4" />
-              </svg>
-              Stacked
-            </button>
+              <button
+                type="button"
+                aria-pressed={viewLayout === "side-by-side"}
+                onClick={() => changeViewLayout("side-by-side")}
+                className={`inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 font-sans text-xs font-semibold transition-colors ${
+                  viewLayout === "side-by-side"
+                    ? "bg-primary text-on-primary"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="2" y="3" width="5" height="10" rx="1" stroke="currentColor" strokeWidth="1.4" />
+                  <rect x="9" y="3" width="5" height="10" rx="1" stroke="currentColor" strokeWidth="1.4" />
+                </svg>
+                Side by side
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewLayout === "stacked"}
+                onClick={() => changeViewLayout("stacked")}
+                className={`inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 font-sans text-xs font-semibold transition-colors ${
+                  viewLayout === "stacked"
+                    ? "bg-primary text-on-primary"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="2" y="2.5" width="12" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.4" />
+                  <rect x="2" y="9" width="12" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.4" />
+                </svg>
+                Stacked
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1062,7 +1267,7 @@ export default function ContrastChecker() {
             baseBg={baseBg}
             baseRatio={baseRatio}
             canFork={canFork}
-            onSelect={() => setActivePanelId(panel.id)}
+            onSelect={() => selectPanel(panel.id)}
             onChangeFg={(value) => updatePanel(panel.id, { fgInput: value })}
             onChangeBg={(value) => updatePanel(panel.id, { bgInput: value })}
             onSwap={() => swapPanel(panel.id)}
